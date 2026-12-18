@@ -44,6 +44,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Combos y bonus**: combo encadenado, T-spin, Back-to-Back y Perfect Clear (ver abajo).
 - **Power-ups**: cada 5 líneas aparece un bloque especial con un efecto (ver abajo).
+- **Habilidades cargables**: una barra de energía que se llena limpiando líneas y permite elegir una habilidad (ver abajo).
 - **Efectos visuales y sonoros**: textos flotantes, destellos, sacudida del tablero y sonidos sintetizados con Web Audio (sin archivos de audio). Se silencian con `M`.
 - **Pausa** y **Game Over** con opción de reinicio.
 
@@ -71,6 +72,20 @@ Cada 5 líneas, la siguiente pieza es un **bloque 1×1 especial** (se ve en NEXT
 | ❄ **Congelar** | Detiene la caída automática durante 5 s de juego (la pausa no lo consume)              |
 
 Cada bloque destruido da `10 × nivel` puntos. Un power-up que no completa líneas no rompe el combo.
+
+### Habilidades cargables
+
+La barra **ENERGÍA** del panel se llena al limpiar líneas: +10 / 25 / 40 / 60 por 1–4 líneas a la vez, y +15 extra por T-spin. Cuando llega al 100 %, pulsa `E`: el juego se detiene y eliges una habilidad con `1`–`5` (o con el ratón). `Esc` cierra el menú sin gastar la energía. Usar una habilidad vacía la barra.
+
+| Habilidad       | Efecto                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| ◎ **Visión**    | Muestra las 5 siguientes piezas (NEXT + panel PRÓXIMAS) durante las 10 piezas siguientes          |
+| ⇄ **Cambio**    | Cambia la pieza actual por otra al azar de distinto tipo                                          |
+| ⧗ **Lento**     | La caída automática va al 35 % de velocidad durante 10 s de juego                                 |
+| ↶ **Deshacer**  | Devuelve el tablero, la puntuación y las piezas a como estaban antes de fijar la última pieza      |
+| ⊡ **Reserva**   | Guarda la pieza actual en RESERVA; pulsa `C` para sacarla (la pieza en juego pasa a ser la siguiente) |
+
+Las opciones que no se pueden usar en ese momento aparecen desactivadas: Cambio con un power-up en juego, Deshacer si no hay nada que deshacer (solo se guarda la última colocación, y se pierde al usar la reserva) y Reserva si ya hay una pieza guardada. Deshacer no devuelve la energía.
 
 ---
 
@@ -113,6 +128,9 @@ Después abre `http://localhost:8000` en el navegador.
 | `↑` o `X` | Rotar la pieza en sentido horario |
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
+| `E`       | Usar habilidad (con la energía llena) |
+| `1`–`5`   | Elegir habilidad en el menú       |
+| `C`       | Sacar la pieza reservada          |
 | `P`       | Pausar / reanudar                 |
 | `M`       | Activar / silenciar el sonido     |
 
@@ -127,7 +145,8 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, la barra de `ENERGÍA`, vista de la siguiente pieza (más `PRÓXIMAS` y `RESERVA`, que solo se muestran con su habilidad activa) y la lista de controles.
+- Un menú `#ability-menu` para elegir habilidad.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
