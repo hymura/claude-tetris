@@ -42,7 +42,35 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Combos y bonus**: combo encadenado, T-spin, Back-to-Back y Perfect Clear (ver abajo).
+- **Power-ups**: cada 5 líneas aparece un bloque especial con un efecto (ver abajo).
+- **Efectos visuales y sonoros**: textos flotantes, destellos, sacudida del tablero y sonidos sintetizados con Web Audio (sin archivos de audio). Se silencian con `M`.
 - **Pausa** y **Game Over** con opción de reinicio.
+
+### Puntuación avanzada
+
+| Bonus             | Cómo se consigue                                                         | Efecto                                     |
+| ----------------- | ------------------------------------------------------------------------ | ------------------------------------------ |
+| **Combo**         | Limpiar líneas en fijaciones consecutivas                                | Multiplica la jugada por x2, x3, x4…       |
+| **T-spin**        | Encajar la T rotándola como último movimiento, con 3 de sus 4 esquinas ocupadas | Tabla propia: 400 / 800 / 1200 / 1600 (0–3 líneas) |
+| **Back-to-Back**  | Dos limpiezas "difíciles" seguidas (Tetris o T-spin con líneas)          | ×1.5                                       |
+| **Perfect Clear** | Dejar el tablero completamente vacío                                     | +2000 × nivel                              |
+
+Fórmula: `base × nivel × (B2B ? 1.5 : 1) × combo` + Perfect Clear. Fijar una pieza sin limpiar líneas reinicia el combo; una limpieza normal de 1–3 líneas rompe el B2B.
+
+### Power-ups
+
+Cada 5 líneas, la siguiente pieza es un **bloque 1×1 especial** (se ve en NEXT y en el panel POWER-UP). Su efecto se dispara al fijarlo, en esa posición; el bloque no queda en el tablero.
+
+| Power-up     | Efecto                                                                                 |
+| ------------ | -------------------------------------------------------------------------------------- |
+| ✸ **Bomba**    | Destruye el área 3×3 a su alrededor                                                    |
+| ⚡ **Rayo**     | Limpia su fila y su columna completas                                                  |
+| ◐ **Tinte**    | Elimina todos los bloques del color sobre el que cae (si cae al suelo, el más abundante) |
+| ▼ **Gravedad** | Compacta cada columna hacia abajo, rellenando huecos (puede completar líneas)          |
+| ❄ **Congelar** | Detiene la caída automática durante 5 s de juego (la pausa no lo consume)              |
+
+Cada bloque destruido da `10 × nivel` puntos. Un power-up que no completa líneas no rompe el combo.
 
 ---
 
@@ -86,6 +114,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `↓`       | Soft drop (bajar más rápido)      |
 | `Espacio` | Hard drop (caída instantánea)     |
 | `P`       | Pausar / reanudar                 |
+| `M`       | Activar / silenciar el sonido     |
 
 ---
 
@@ -98,7 +127,7 @@ El juego se compone de tres archivos que cooperan:
 Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
-- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
+- Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, vista de la siguiente pieza y la lista de controles.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
@@ -160,7 +189,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~650 líneas)
 └── README.md
 ```
 
@@ -175,8 +204,14 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores             |
+| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores + power-up  |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `TSPIN_SCORES` | Puntos de T-spin por 0, 1, 2 o 3 líneas  | `[400,800,1200,1600]` |
+| `B2B_MULTIPLIER` | Multiplicador Back-to-Back             | `1.5`                 |
+| `PERFECT_CLEAR_BONUS` | Bonus por tablero vacío (× nivel) | `2000`                |
+| `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
+| `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
+| `POWERUPS`     | Nombre, icono y color de cada power-up   | 5 power-ups           |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 Los colores de la interfaz del tema claro/oscuro se definen como variables CSS al inicio de `style.css` (`:root` y `:root[data-theme="light"]`).
