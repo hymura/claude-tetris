@@ -87,6 +87,19 @@ La barra **ENERGÍA** del panel se llena al limpiar líneas: +10 / 25 / 40 / 60 
 
 Las opciones que no se pueden usar en ese momento aparecen desactivadas: Cambio con un power-up en juego, Deshacer si no hay nada que deshacer (solo se guarda la última colocación, y se pierde al usar la reserva) y Reserva si ya hay una pieza guardada. Deshacer no devuelve la energía.
 
+### Skins
+
+El selector **SKIN** del panel lateral cambia la apariencia de los bloques y del fondo de los canvas (tablero, NEXT, PRÓXIMAS y RESERVA) al instante, sin recargar y también con el juego en pausa o terminado. La elección se guarda en `localStorage` (clave `tetris-skin`).
+
+| Skin          | Aspecto                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------- |
+| **Retro**     | Bloques cuadrados de colores planos con una franja de brillo (el estilo clásico, por defecto) |
+| **Neón**      | Fondo negro y bloques con contorno brillante y resplandor (`shadowBlur`)                |
+| **Pastel**    | Colores suaves y bloques con esquinas redondeadas                                       |
+| **Pixel art** | Bloques con bordes claros/oscuros y un tramado de "píxeles" sobre cada celda            |
+
+Las skins conviven con el interruptor **TEMA** claro/oscuro: la skin decide los bloques (y, en Neón, el fondo negro del tablero) y el tema el resto de la interfaz.
+
 ---
 
 ## Cómo ejecutar el juego
@@ -148,6 +161,7 @@ Define la estructura visual:
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, la barra de `ENERGÍA`, vista de la siguiente pieza (más `PRÓXIMAS` y `RESERVA`, que solo se muestran con su habilidad activa) y la lista de controles.
 - Un menú `#ability-menu` para elegir habilidad.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
+- Un selector `#skin-select` con las skins de los bloques (Retro por defecto; también se guarda en `localStorage`).
 - Un overlay para los estados **PAUSA** y **GAME OVER**.
 
 ### 2. `style.css`
@@ -223,7 +237,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores + power-up  |
+| `SKINS`        | Skins: paleta (`colors`), fondo, rejilla y función de dibujo de bloque | `retro`, `neon`, `pastel`, `pixel` |
+| `COLORS`       | Paleta activa (la `colors` de la skin elegida) | 8 colores + power-up  |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `TSPIN_SCORES` | Puntos de T-spin por 0, 1, 2 o 3 líneas  | `[400,800,1200,1600]` |
 | `B2B_MULTIPLIER` | Multiplicador Back-to-Back             | `1.5`                 |
@@ -234,6 +249,8 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 Los colores de la interfaz del tema claro/oscuro se definen como variables CSS al inicio de `style.css` (`:root` y `:root[data-theme="light"]`).
+
+Para añadir una skin, añade una entrada a `SKINS` con `name`, `colors` (10 entradas: `null`, las 7 piezas, la tuerca y el power-up, en el mismo orden que `PIECES`), `boardBg` y `grid` (o `null` para usar los del tema) y `drawBlock(context, px, py, size, color, alpha)`. Debe verse bien con celdas de 30, 24, 15 y 12 px (tablero, NEXT, RESERVA y PRÓXIMAS).
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 

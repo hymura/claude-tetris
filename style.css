@@ -392,3 +392,33 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ---- Selector de skin ---- */
+.skin-select {
+  width: 100%;
+  background: var(--kbd-bg);
+  color: var(--text);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.skin-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Neón: el fondo negro de los canvas lo pone game.js (boardBg); aquí, el halo del tablero */
+:root[data-skin="neon"] #board {
+  border-color: #00f0ff55;
+  box-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+}
+
+:root[data-skin="neon"] #next-canvas,
+:root[data-skin="neon"] #queue-canvas,
+:root[data-skin="neon"] #hold-canvas {
+  border-color: #00f0ff55;
+}

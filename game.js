@@ -4,18 +4,145 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris metálico)
-  '#ffffff', // P - power-up (solo marcador: se dibuja con drawPowerBlock y nunca queda en el tablero)
-];
+// ---- Skins (temas visuales de los bloques) ----
+// Cada skin tiene su paleta `colors`, alineada con los índices de pieza:
+// 0 = null, 1–7 = I O T S Z J L, 8 = tuerca, 9 = power-up (solo marcador).
+// `boardBg` fuerza el fondo de los canvas (null = el del tema claro/oscuro),
+// `grid` el color de la rejilla (null = variable CSS --grid del tema),
+// `glow` (opcional) el factor de shadowBlur respecto al tamaño de celda,
+// `radius` (opcional) el radio de las esquinas respecto al tamaño de celda,
+// e `iconColor` el color del icono de los power-ups.
+// `drawBlock(context, px, py, size, color, alpha)` dibuja un bloque en píxeles.
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    colors: [
+      null,
+      '#4dd0e1', // I - cyan
+      '#ffd54f', // O - yellow
+      '#ba68c8', // T - purple
+      '#81c784', // S - green
+      '#e57373', // Z - red
+      '#90caf9', // J - azul pálido
+      '#ffb74d', // L - orange
+      '#b0bec5', // N - tuerca (gris metálico)
+      '#ffffff', // P - power-up (solo marcador: se dibuja con drawPowerBlock y nunca queda en el tablero)
+    ],
+    boardBg: null,
+    grid: null,
+    iconColor: '#1a1a25',
+    drawBlock(context, px, py, size, color) {
+      // Cuadrado plano con margen de 1 px y franja de brillo arriba
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(px + 1, py + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    name: 'Neón',
+    colors: [null, '#00f0ff', '#fff200', '#e040fb', '#39ff14', '#ff1744', '#2979ff', '#ff9100', '#cfd8dc', '#ffffff'],
+    boardBg: '#000000',
+    grid: '#12121c',
+    glow: 0.5,
+    iconColor: '#ffffff',
+    drawBlock(context, px, py, size, color, alpha) {
+      // Relleno tenue + contorno brillante con resplandor
+      context.globalAlpha = alpha * 0.3;
+      context.fillStyle = color;
+      context.fillRect(px + 2, py + 2, size - 4, size - 4);
+      context.globalAlpha = alpha;
+      setGlow(context, color, size);
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(1.5, size / 12);
+      context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+      clearGlow(context);
+    },
+  },
+  pastel: {
+    name: 'Pastel',
+    colors: [null, '#a8e6ef', '#fff1a8', '#d7b8f3', '#b8e8c2', '#f8b4b4', '#b5cdf7', '#ffd3a8', '#d5dbe0', '#ffffff'],
+    boardBg: null,
+    grid: null,
+    radius: 0.25,
+    iconColor: '#4a4f60',
+    drawBlock(context, px, py, size, color) {
+      // Rectángulo redondeado con brillo suave y borde sutil
+      const r = size * this.radius;
+      roundedRectPath(context, px + 1.5, py + 1.5, size - 3, size - 3, r);
+      context.fillStyle = color;
+      context.fill();
+      context.strokeStyle = 'rgba(0,0,0,0.12)';
+      context.lineWidth = 1;
+      context.stroke();
+      roundedRectPath(context, px + size * 0.2, py + size * 0.15, size * 0.4, size * 0.18, size * 0.09);
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      context.fill();
+    },
+  },
+  pixel: {
+    name: 'Pixel art',
+    colors: [null, '#3cbcfc', '#f8b800', '#9878f8', '#58d854', '#e40058', '#0078f8', '#fc7c18', '#a4a4a4', '#ffffff'],
+    boardBg: null,
+    grid: null,
+    iconColor: '#000000',
+    drawBlock(context, px, py, size, color) {
+      // Bloque de "píxeles" gruesos: bordes claros/oscuros y tramado interior
+      const p = Math.max(1, Math.round(size / 8)); // tamaño de un "píxel"
+      const x0 = Math.round(px), y0 = Math.round(py), s = Math.round(size);
+      context.fillStyle = color;
+      context.fillRect(x0, y0, s, s);
+      context.fillStyle = 'rgba(255,255,255,0.4)';
+      context.fillRect(x0, y0, s - p, p);
+      context.fillRect(x0, y0 + p, p, s - 2 * p);
+      context.fillStyle = 'rgba(0,0,0,0.4)';
+      context.fillRect(x0 + p, y0 + s - p, s - p, p);
+      context.fillRect(x0 + s - p, y0, p, s - p);
+      // Tramado: puntos alternos claros y oscuros en el interior
+      for (let j = 2 * p, row = 0; j < s - 2 * p; j += 2 * p, row++) {
+        for (let i = 2 * p + (row % 2) * p; i < s - 2 * p; i += 2 * p) {
+          context.fillStyle = (i + j) % (4 * p) === 0 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.14)';
+          context.fillRect(x0 + i, y0 + j, p, p);
+        }
+      }
+      // Destello en la esquina superior izquierda
+      context.fillStyle = 'rgba(255,255,255,0.8)';
+      context.fillRect(x0 + p, y0 + p, p, p);
+    },
+  },
+};
+const SKIN_KEY = 'tetris-skin';
+const DEFAULT_SKIN = 'retro';
+let skin = SKINS[DEFAULT_SKIN];
+// Paleta de la skin activa (índice de pieza = valor de celda = índice de color)
+let COLORS = skin.colors;
+
+// Resplandor (solo en skins con `glow`): hay que llamar a clearGlow() después
+function setGlow(context, color, size) {
+  if (!skin.glow) return;
+  context.shadowColor = color;
+  context.shadowBlur = size * skin.glow;
+}
+
+function clearGlow(context) {
+  context.shadowBlur = 0;
+  context.shadowColor = 'rgba(0,0,0,0)';
+}
+
+// Trazado de rectángulo redondeado (roundRect si existe; si no, con arcos)
+function roundedRectPath(context, x, y, w, h, r) {
+  context.beginPath();
+  if (context.roundRect) {
+    context.roundRect(x, y, w, h, r);
+    return;
+  }
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
 
 // Índice de la pieza "T" (para detectar T-spins)
 const T_PIECE = 3;
@@ -101,6 +228,7 @@ const holdCanvas = document.getElementById('hold-canvas');
 const holdCtx = holdCanvas.getContext('2d');
 const abilityMenu = document.getElementById('ability-menu');
 const abilityList = document.getElementById('ability-list');
+const skinSelect = document.getElementById('skin-select');
 
 const THEME_KEY = 'tetris-theme';
 const MUTED_KEY = 'tetris-muted';
@@ -136,6 +264,47 @@ function toggleTheme() {
   const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   applyTheme(theme);
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* sin persistencia */ }
+}
+
+// ---- Skins ----
+function isSkin(id) {
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SKINS, id);
+}
+
+function loadSkin() {
+  try {
+    const id = localStorage.getItem(SKIN_KEY);
+    return isSkin(id) ? id : DEFAULT_SKIN;
+  } catch (e) {
+    return DEFAULT_SKIN;
+  }
+}
+
+// Aplica una skin sin recargar: paleta, fondo de los canvas y redibujado
+function applySkin(id) {
+  if (!isSkin(id)) id = DEFAULT_SKIN;
+  skin = SKINS[id];
+  COLORS = skin.colors;
+  document.documentElement.dataset.skin = id;
+  skinSelect.value = id;
+  for (const c of [canvas, nextCanvas, queueCanvas, holdCanvas]) c.style.background = skin.boardBg || '';
+  // Redibujar para que el cambio se vea también con el juego en pausa o terminado
+  if (current) { draw(); drawNext(); }
+}
+
+function changeSkin(id) {
+  if (!isSkin(id)) id = DEFAULT_SKIN;
+  applySkin(id);
+  try { localStorage.setItem(SKIN_KEY, id); } catch (e) { /* sin persistencia */ }
+}
+
+function buildSkinOptions() {
+  for (const [id, s] of Object.entries(SKINS)) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = s.name;
+    skinSelect.appendChild(opt);
+  }
 }
 
 // ---- Sonido (Web Audio, sintetizado, sin archivos) ----
@@ -713,44 +882,55 @@ function drawEffects() {
 }
 
 // ---- Dibujo ----
+// Dibuja un bloque de color `color` en píxeles (px, py) con la skin activa
+function drawSkinBlock(context, px, py, size, color, alpha) {
+  const a = alpha ?? 1;
+  context.globalAlpha = a;
+  skin.drawBlock(context, px, py, size, color, a);
+  clearGlow(context);
+  context.globalAlpha = 1;
+}
+
+// Dibuja la celda (x, y) con el color de índice `colorIndex` de la paleta activa
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  drawSkinBlock(context, x * size, y * size, size, COLORS[colorIndex], alpha);
 }
 
 // Dibuja el agujero circular de la tuerca en la celda (x, y), que queda vacía
 function drawNutHole(context, x, y, size, alpha) {
   context.globalAlpha = alpha ?? 1;
   context.strokeStyle = COLORS[NUT];
-  context.lineWidth = 3;
+  context.lineWidth = Math.max(2, size / 10);
+  setGlow(context, COLORS[NUT], size);
   context.beginPath();
   context.arc(x * size + size / 2, y * size + size / 2, size * 0.32, 0, Math.PI * 2);
   context.stroke();
+  clearGlow(context);
   context.globalAlpha = 1;
 }
 
-// Bloque de power-up: color propio, borde blanco e icono
+// Bloque de power-up: color propio (con el estilo de la skin), borde blanco e icono
 function drawPowerBlock(context, x, y, power, size, alpha) {
   const p = POWERUPS[power];
   const px = x * size, py = y * size;
+  drawSkinBlock(context, px, py, size, p.color, alpha);
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = p.color;
-  context.fillRect(px + 1, py + 1, size - 2, size - 2);
   context.strokeStyle = '#ffffff';
   context.lineWidth = 2;
-  context.strokeRect(px + 3, py + 3, size - 6, size - 6);
-  context.fillStyle = '#1a1a25';
+  setGlow(context, p.color, size);
+  if (skin.radius) {
+    roundedRectPath(context, px + 4, py + 4, size - 8, size - 8, size * skin.radius * 0.6);
+    context.stroke();
+  } else {
+    context.strokeRect(px + 3, py + 3, size - 6, size - 6);
+  }
+  context.fillStyle = skin.iconColor || '#1a1a25';
   context.font = `700 ${Math.round(size * 0.55)}px system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.fillText(p.icon, px + size / 2, py + size / 2 + 1);
+  clearGlow(context);
   context.globalAlpha = 1;
 }
 
@@ -767,7 +947,7 @@ function drawPiece(context, piece, px, py, size, alpha) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = gridColor;
+  ctx.strokeStyle = skin.grid || gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -933,6 +1113,12 @@ const SCROLL_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']
 document.addEventListener('keydown', e => {
   // Evita que las flechas/Espacio muevan el scroll mientras se juega
   if (SCROLL_KEYS.includes(e.code)) e.preventDefault();
+  // Si el selector de skin conserva el foco (se cerró sin cambiar), las teclas del juego
+  // no deben cambiar la skin por la búsqueda por letras del <select>
+  if (e.target === skinSelect && e.code !== 'Tab') {
+    e.preventDefault();
+    skinSelect.blur();
+  }
   ensureAudio();
   // Con el menú de habilidades abierto solo valen 1–5, Esc y E
   if (menuOpen) {
@@ -981,7 +1167,13 @@ themeToggle.addEventListener('click', () => {
   toggleTheme();
   themeToggle.blur(); // evita que Espacio/Enter reactiven el interruptor
 });
+skinSelect.addEventListener('change', () => {
+  changeSkin(skinSelect.value);
+  skinSelect.blur(); // evita que las flechas/Espacio del juego cambien la skin
+});
 
+buildSkinOptions();
+applySkin(loadSkin());
 applyTheme(loadTheme());
 updateSoundState();
 init();
