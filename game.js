@@ -101,6 +101,13 @@ const holdCanvas = document.getElementById('hold-canvas');
 const holdCtx = holdCanvas.getContext('2d');
 const abilityMenu = document.getElementById('ability-menu');
 const abilityList = document.getElementById('ability-list');
+const pauseMenu = document.getElementById('pause-menu');
+const pauseItems = Array.from(pauseMenu.querySelectorAll('.pause-item'));
+const pauseControls = document.getElementById('pause-controls');
+const pauseControlsBtn = document.getElementById('pause-controls-btn');
+const startLevelValue = document.getElementById('start-level-value');
+const startLevelDec = document.getElementById('start-level-dec');
+const startLevelInc = document.getElementById('start-level-inc');
 
 const THEME_KEY = 'tetris-theme';
 const MUTED_KEY = 'tetris-muted';
@@ -210,6 +217,9 @@ let nextPowerAt, pendingPower, freezeMs;
 let energy, queue, held, lastSnapshot, slowMs, previewPieces, menuOpen;
 // Efectos visuales
 let popups, flashes;
+// Menú de pausa: opción seleccionada, lista de controles desplegada,
+// nivel inicial de la partida en curso y bloqueo de teclas tras reanudar
+let pauseIndex, controlsOpen, gameStartLevel, inputLockUntil;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -351,8 +361,8 @@ function scoreClear(cleared, tSpin) {
 
   lines += cleared;
   addEnergy(ENERGY_GAIN[cleared] + (tSpin ? ENERGY_TSPIN_BONUS : 0));
-  level = Math.floor(lines / 10) + 1;
-  dropInterval = Math.max(100, 1000 - (level - 1) * 90);
+  level = gameStartLevel + Math.floor(lines / 10);
+  dropInterval = dropIntervalFor(level);
   while (lines >= nextPowerAt) {
     pendingPower = true;
     nextPowerAt += POWER_EVERY;
@@ -846,18 +856,118 @@ function endGame() {
   overlay.classList.remove('hidden');
 }
 
+// ---- Menú de pausa ----
+const START_LEVEL_KEY = 'tetris-start-level';
+const START_LEVEL_MAX = 15;
+const RESUME_LOCK_MS = 150; // teclas de juego ignoradas justo después de reanudar
+// Teclas pulsadas con el menú de pausa abierto: se ignoran en el juego hasta soltarlas
+// (así mantener Espacio sobre "Reanudar" no provoca un hard drop al volver)
+const blockedKeys = new Set();
+let startLevel = loadStartLevel();
+
+function dropIntervalFor(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function loadStartLevel() {
+  try {
+    const n = parseInt(localStorage.getItem(START_LEVEL_KEY), 10);
+    return n >= 1 && n <= START_LEVEL_MAX ? n : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+
+// Cambia el nivel inicial (se aplica en la próxima partida); `wrap` da la vuelta 15 → 1
+function changeStartLevel(delta, wrap) {
+  let n = startLevel + delta;
+  if (wrap) n = ((n - 1 + START_LEVEL_MAX) % START_LEVEL_MAX) + 1;
+  n = Math.min(START_LEVEL_MAX, Math.max(1, n));
+  if (n === startLevel) return;
+  startLevel = n;
+  try { localStorage.setItem(START_LEVEL_KEY, String(n)); } catch (e) { /* sin persistencia */ }
+  updatePauseMenu();
+}
+
+function blurActive() {
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+
+function setControlsOpen(open) {
+  controlsOpen = open;
+  pauseControls.classList.toggle('hidden', !open);
+  pauseControlsBtn.setAttribute('aria-expanded', String(open));
+  pauseControlsBtn.textContent = open ? 'Ocultar controles' : 'Ver controles';
+}
+
+function updatePauseMenu() {
+  pauseItems.forEach((el, i) => el.classList.toggle('selected', i === pauseIndex));
+  startLevelValue.textContent = startLevel;
+  startLevelDec.disabled = startLevel <= 1;
+  startLevelInc.disabled = startLevel >= START_LEVEL_MAX;
+}
+
+function openPauseMenu() {
+  if (gameOver || paused) return;
+  paused = true;
+  cancelAnimationFrame(animId);
+  blurActive();
+  pauseIndex = 0;
+  setControlsOpen(false);
+  updatePauseMenu();
+  pauseMenu.classList.remove('hidden');
+}
+
+function resumeGame() {
+  if (!paused) return;
+  paused = false;
+  pauseMenu.classList.add('hidden');
+  blurActive();
+  inputLockUntil = performance.now() + RESUME_LOCK_MS;
+  lastTime = performance.now();
+  loop(lastTime);
+}
+
 function togglePause() {
-  if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    overlay.classList.add('hidden');
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
+  if (paused) resumeGame();
+  else openPauseMenu();
+}
+
+function activatePauseItem(action) {
+  switch (action) {
+    case 'resume': resumeGame(); break;
+    case 'restart': init(); break;
+    case 'controls': setControlsOpen(!controlsOpen); break;
+    case 'level': changeStartLevel(1, true); break;
+  }
+}
+
+// Teclado dentro del menú de pausa: nada llega al juego
+function handlePauseKey(e) {
+  if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') e.preventDefault();
+  const action = pauseItems[pauseIndex].dataset.action;
+  switch (e.code) {
+    case 'KeyP':
+    case 'Escape':
+      if (!e.repeat) resumeGame();
+      break;
+    case 'KeyM':
+      toggleMute();
+      break;
+    case 'ArrowUp':
+    case 'ArrowDown':
+      pauseIndex = (pauseIndex + (e.code === 'ArrowUp' ? -1 : 1) + pauseItems.length) % pauseItems.length;
+      updatePauseMenu();
+      break;
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      if (action === 'level') changeStartLevel(e.code === 'ArrowLeft' ? -1 : 1, false);
+      break;
+    case 'Enter':
+    case 'NumpadEnter':
+    case 'Space':
+      if (!e.repeat) activatePauseItem(action);
+      break;
   }
 }
 
@@ -895,10 +1005,11 @@ function init() {
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
+  gameStartLevel = startLevel;
+  level = gameStartLevel;
   paused = false;
   gameOver = false;
-  dropInterval = 1000;
+  dropInterval = dropIntervalFor(level);
   dropAccum = 0;
   combo = -1;
   b2b = false;
@@ -913,7 +1024,12 @@ function init() {
   previewPieces = 0;
   menuOpen = false;
   abilityMenu.classList.add('hidden');
-  queue = Array.from({ length: QUEUE_SIZE }, () => randomPiece());
+  pauseIndex = 0;
+  setControlsOpen(false);
+  pauseMenu.classList.add('hidden');
+  blurActive();
+  inputLockUntil = performance.now() + RESUME_LOCK_MS;
+  queue =Array.from({ length: QUEUE_SIZE }, () => randomPiece());
   popups = [];
   flashes = [];
   canvas.classList.remove('shake');
@@ -942,9 +1058,20 @@ document.addEventListener('keydown', e => {
     if (e.code === 'Space') e.preventDefault();
     return;
   }
-  if (e.code === 'KeyP') { togglePause(); return; }
+  // Con el menú de pausa abierto las teclas solo navegan por el menú
+  if (paused) {
+    handlePauseKey(e);
+    blockedKeys.add(e.code);
+    return;
+  }
+  if (e.code === 'KeyP' || e.code === 'Escape') {
+    if (!e.repeat) togglePause();
+    return;
+  }
   if (e.code === 'KeyM') { toggleMute(); return; }
-  if (paused || gameOver) return;
+  if (gameOver) return;
+  // Bloqueo breve tras reanudar/reiniciar y teclas que siguen pulsadas desde el menú
+  if (blockedKeys.has(e.code) || performance.now() < inputLockUntil) return;
   switch (e.code) {
     case 'ArrowLeft':
       moveHorizontal(-1);
@@ -972,6 +1099,22 @@ document.addEventListener('keydown', e => {
   }
   updateHUD();
 });
+
+document.addEventListener('keyup', e => blockedKeys.delete(e.code));
+// Si la ventana pierde el foco no llegan los keyup: se desbloquea todo
+window.addEventListener('blur', () => blockedKeys.clear());
+
+// Ratón en el menú de pausa. mousedown sin foco: así Espacio/Enter no
+// reactivan un botón al volver al juego.
+pauseMenu.addEventListener('mousedown', e => e.preventDefault());
+pauseItems.forEach((el, i) => {
+  el.addEventListener('mouseenter', () => { pauseIndex = i; updatePauseMenu(); });
+  if (el.tagName === 'BUTTON') {
+    el.addEventListener('click', () => { ensureAudio(); el.blur(); activatePauseItem(el.dataset.action); });
+  }
+});
+startLevelDec.addEventListener('click', () => { startLevelDec.blur(); changeStartLevel(-1, false); });
+startLevelInc.addEventListener('click', () => { startLevelInc.blur(); changeStartLevel(1, false); });
 
 restartBtn.addEventListener('click', () => {
   ensureAudio();

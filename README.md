@@ -41,12 +41,13 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
-- **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Niveles** que aumentan cada 10 líneas (a partir del nivel inicial elegido) y aceleran la caída.
 - **Combos y bonus**: combo encadenado, T-spin, Back-to-Back y Perfect Clear (ver abajo).
 - **Power-ups**: cada 5 líneas aparece un bloque especial con un efecto (ver abajo).
 - **Habilidades cargables**: una barra de energía que se llena limpiando líneas y permite elegir una habilidad (ver abajo).
 - **Efectos visuales y sonoros**: textos flotantes, destellos, sacudida del tablero y sonidos sintetizados con Web Audio (sin archivos de audio). Se silencian con `M`.
-- **Pausa** y **Game Over** con opción de reinicio.
+- **Menú de pausa** (`P` o `Esc`): reanudar, reiniciar sin recargar, ver los controles y elegir el **nivel inicial** (1–15, se guarda en `localStorage`). Mientras está abierto, las teclas no mueven la pieza.
+- **Game Over** con opción de reinicio.
 
 ### Puntuación avanzada
 
@@ -131,7 +132,10 @@ Después abre `http://localhost:8000` en el navegador.
 | `E`       | Usar habilidad (con la energía llena) |
 | `1`–`5`   | Elegir habilidad en el menú       |
 | `C`       | Sacar la pieza reservada          |
-| `P`       | Pausar / reanudar                 |
+| `P` o `Esc` | Abrir / cerrar el menú de pausa |
+| `↑` / `↓` | (En pausa) elegir opción          |
+| `Enter` / `Espacio` | (En pausa) aceptar opción |
+| `←` / `→` | (En pausa) cambiar el nivel inicial |
 | `M`       | Activar / silenciar el sonido     |
 
 ---
@@ -148,7 +152,8 @@ Define la estructura visual:
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, la barra de `ENERGÍA`, vista de la siguiente pieza (más `PRÓXIMAS` y `RESERVA`, que solo se muestran con su habilidad activa) y la lista de controles.
 - Un menú `#ability-menu` para elegir habilidad.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un menú `#pause-menu` (Reanudar, Reiniciar, Ver controles, Nivel inicial).
+- Un overlay para el estado **GAME OVER**.
 
 ### 2. `style.css`
 
@@ -165,7 +170,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
 - **Limpieza de líneas** (`clearLines`): recorre el tablero de abajo hacia arriba; cada fila completa se elimina y se inserta una vacía en la cima.
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
-- **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
+- **Nivel y velocidad**: el nivel empieza en el nivel inicial elegido en el menú de pausa y sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
 
 ### Flujo del juego
@@ -231,7 +236,9 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWER_EVERY`  | Líneas entre power-ups                   | `5`                   |
 | `FREEZE_MS`    | Duración de Congelar en ms               | `5000`                |
 | `POWERUPS`     | Nombre, icono y color de cada power-up   | 5 power-ups           |
-| `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
+| `dropInterval` | Velocidad de caída en ms (nivel 1)       | `1000`                |
+| `START_LEVEL_MAX` | Nivel inicial máximo del menú de pausa | `15`                |
+| `RESUME_LOCK_MS` | Teclas de juego ignoradas al reanudar (ms) | `150`             |
 
 Los colores de la interfaz del tema claro/oscuro se definen como variables CSS al inicio de `style.css` (`:root` y `:root[data-theme="light"]`).
 
