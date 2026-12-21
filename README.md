@@ -13,6 +13,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
 - [Tetris](#tetris)
   - [Tabla de contenidos](#tabla-de-contenidos)
   - [Qué hace el proyecto](#qué-hace-el-proyecto)
+  - [Tabla de récords](#tabla-de-récords)
   - [Cómo ejecutar el juego](#cómo-ejecutar-el-juego)
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
@@ -47,6 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Habilidades cargables**: una barra de energía que se llena limpiando líneas y permite elegir una habilidad (ver abajo).
 - **Efectos visuales y sonoros**: textos flotantes, destellos, sacudida del tablero y sonidos sintetizados con Web Audio (sin archivos de audio). Se silencian con `M`.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Pantalla de inicio** y **tabla de récords local** (top 5 con nombre, mejor combo y líneas máximas), guardada en `localStorage` (ver abajo).
 
 ### Puntuación avanzada
 
@@ -86,6 +88,21 @@ La barra **ENERGÍA** del panel se llena al limpiar líneas: +10 / 25 / 40 / 60 
 | ⊡ **Reserva**   | Guarda la pieza actual en RESERVA; pulsa `C` para sacarla (la pieza en juego pasa a ser la siguiente) |
 
 Las opciones que no se pueden usar en ese momento aparecen desactivadas: Cambio con un power-up en juego, Deshacer si no hay nada que deshacer (solo se guarda la última colocación, y se pierde al usar la reserva) y Reserva si ya hay una pieza guardada. Deshacer no devuelve la energía.
+
+---
+
+## Tabla de récords
+
+Las mejores puntuaciones se guardan en el navegador (`localStorage`, clave `tetris-records`):
+
+- **Top 5** con nombre del jugador, puntos y líneas (al pasar el ratón por una fila se ve también el nivel, el combo máximo y la fecha).
+- **Mejor combo** y **líneas máximas** conseguidas en cualquier partida (se actualizan aunque la partida no entre en el top).
+
+Al abrir el juego aparece una **pantalla de inicio** con la tabla; la partida empieza con el botón **JUGAR** o con `Enter`.
+
+En el **Game Over**, si la puntuación entra en el top 5 se pide el nombre (máx. 12 caracteres, precargado con el último usado) y se guarda con **Guardar** o `Enter`; si además supera al 1.º aparece **¡Nuevo récord!**. Después se muestra la tabla con la fila de esta partida resaltada. Si pulsas **Reiniciar** sin guardar, el récord se guarda igualmente con lo escrito en el campo o, si está vacío, como **Anónimo** (reiniciar nunca pierde un récord). Con empate a puntos con el 5.º no se entra en la tabla.
+
+El botón **Borrar récords** (en la pantalla de inicio y en el Game Over) pide confirmación en el propio panel (_¿Seguro? Sí / No_) antes de vaciar la tabla, el mejor combo y las líneas máximas.
 
 ---
 
@@ -132,6 +149,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `1`–`5`   | Elegir habilidad en el menú       |
 | `C`       | Sacar la pieza reservada          |
 | `P`       | Pausar / reanudar                 |
+| `Enter`   | Empezar partida (pantalla de inicio) / guardar el nombre del récord |
 | `M`       | Activar / silenciar el sonido     |
 
 ---
@@ -148,7 +166,8 @@ Define la estructura visual:
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, la barra de `ENERGÍA`, vista de la siguiente pieza (más `PRÓXIMAS` y `RESERVA`, que solo se muestran con su habilidad activa) y la lista de controles.
 - Un menú `#ability-menu` para elegir habilidad.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** y **GAME OVER** (en Game Over incluye el formulario de nombre y la tabla de récords).
+- Una pantalla de inicio `#start-screen` con los récords y el botón **JUGAR**.
 
 ### 2. `style.css`
 
@@ -171,6 +190,8 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStartScreen()                   → tablero vacío + récords; espera JUGAR / Enter
+        ↓
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -186,7 +207,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**, que actualiza los récords (`finishRecords()`).
 
 ---
 
