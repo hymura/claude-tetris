@@ -68,6 +68,7 @@
             <li><kbd>C</kbd> reserva</li>
             <li><kbd>P</kbd>/<kbd>Esc</kbd> pausa</li>
             <li><kbd>M</kbd> sonido&nbsp;<span id="sound-state">(on)</span></li>
+            <li><kbd>Enter</kbd> jugar</li>
           </ul>
         </div>
 
@@ -85,7 +86,33 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <!-- Solo en GAME OVER: entrada de nombre si la puntuación entra en el top 5 -->
+        <div id="name-entry" class="name-entry hidden">
+          <p class="new-record">¡NUEVO RÉCORD! · puesto #<span id="record-rank">1</span></p>
+          <form id="name-form" class="name-form">
+            <input id="player-name" type="text" maxlength="12" placeholder="Tu nombre" autocomplete="off" spellcheck="false" />
+            <button type="submit" class="secondary-btn">Guardar</button>
+          </form>
+        </div>
+        <p id="record-miss" class="record-miss hidden"></p>
+        <div id="gameover-records" class="records hidden"></div>
+
+        <div class="overlay-actions">
+          <button id="restart-btn">Reiniciar</button>
+          <button id="menu-btn" class="secondary-btn hidden" type="button">Inicio</button>
+        </div>
+        <button id="gameover-reset" class="link-btn reset-records-btn hidden" type="button">Borrar récords</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="start-title">RÉCORDS</p>
+        <div id="start-records" class="records"></div>
+        <button id="start-btn" type="button">Jugar</button>
+        <p class="ability-hint"><kbd>Enter</kbd> jugar</p>
+        <button class="link-btn reset-records-btn" type="button">Borrar récords</button>
       </div>
     </div>
 
