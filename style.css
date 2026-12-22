@@ -39,6 +39,30 @@
   --ghost-alpha: 0.35;
 }
 
+/* Skin Neon: fondo negro siempre (va después del tema claro para tener prioridad sobre él) */
+:root[data-skin="neon"] {
+  --bg: #000000;
+  --text: #e0f7ff;
+  --accent: #00f0ff;
+  --accent-hover: #7cf9ff;
+  --accent-contrast: #000000;
+  --board-bg: #000000;
+  --border: #00f0ff55;
+  --shadow: rgba(0, 240, 255, 0.25);
+  --label: #4dd8e6;
+  --muted: #8fb8c4;
+  --kbd-bg: #050b10;
+  --kbd-border: #00f0ff66;
+  --kbd-text: #9fefff;
+  --danger: #ff1744;
+  --grid: #0b1820;
+  --ghost-alpha: 0.3;
+}
+
+:root[data-skin="neon"] .title {
+  text-shadow: 0 0 8px var(--accent), 0 0 18px var(--accent);
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -389,6 +413,41 @@ kbd {
 }
 
 .theme-toggle:focus-visible .track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Selector de skin ---- */
+.skin-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.skin-btn {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 4px;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 4px 6px;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.skin-btn:hover {
+  border-color: var(--accent);
+}
+
+.skin-btn[aria-checked="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.skin-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
