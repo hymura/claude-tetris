@@ -87,6 +87,15 @@ La barra **ENERGÍA** del panel se llena al limpiar líneas: +10 / 25 / 40 / 60 
 
 Las opciones que no se pueden usar en ese momento aparecen desactivadas: Cambio con un power-up en juego, Deshacer si no hay nada que deshacer (solo se guarda la última colocación, y se pierde al usar la reserva) y Reserva si ya hay una pieza guardada. Deshacer no devuelve la energía.
 
+### Tabla de récords
+
+Las mejores partidas se guardan en el navegador (`localStorage`, clave `tetris-records`) y se muestran en la **pantalla de inicio** y en el overlay de **Game Over**:
+
+- **Top 5** con nombre, puntos, líneas y mejor combo de cada partida.
+- Si tu puntuación entra en el top aparece **¡NUEVO RÉCORD!** con tu puesto, un campo para escribir el nombre (se recuerda el último usado) y tu fila resaltada en la tabla. Pulsa `Enter` o **Guardar**; si reinicias o vuelves al inicio sin guardar, se guarda con el nombre escrito (o "Jugador").
+- Debajo de la tabla, el **mejor combo** y las **líneas máximas** de todas las partidas (se actualizan aunque la partida no entre en el top, con la marca **¡NUEVO!** si las superas).
+- **Borrar récords** (pantalla de inicio o Game Over) pide un segundo clic para confirmar.
+
 ---
 
 ## Cómo ejecutar el juego
@@ -133,6 +142,7 @@ Después abre `http://localhost:8000` en el navegador.
 | `C`       | Sacar la pieza reservada          |
 | `P`       | Pausar / reanudar                 |
 | `M`       | Activar / silenciar el sonido     |
+| `Enter`   | Empezar partida (pantalla de inicio) / guardar el nombre del récord |
 
 ---
 
@@ -148,7 +158,8 @@ Define la estructura visual:
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, `COMBO`, `POWER-UP`, la barra de `ENERGÍA`, vista de la siguiente pieza (más `PRÓXIMAS` y `RESERVA`, que solo se muestran con su habilidad activa) y la lista de controles.
 - Un menú `#ability-menu` para elegir habilidad.
 - Un interruptor de tema claro/oscuro (oscuro por defecto; la elección se guarda en `localStorage`).
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** y **GAME OVER** (en Game Over, con la tabla de récords y el campo de nombre).
+- Una pantalla de inicio `#start-screen` con la tabla de récords y el botón **Jugar**.
 
 ### 2. `style.css`
 
