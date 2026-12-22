@@ -4,18 +4,99 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#90caf9', // J - azul pálido
-  '#ffb74d', // L - orange
-  '#b0bec5', // N - tuerca (gris metálico)
-  '#ffffff', // P - power-up (solo marcador: se dibuja con drawPowerBlock y nunca queda en el tablero)
-];
+// ---- Skins: cada una tiene su paleta (mismo orden que PIECES + power-up) y su forma de dibujar celdas ----
+// Paleta por índice: [null, I, O, T, S, Z, J, L, N (tuerca), P (power-up, solo marcador)]
+const SKIN_KEY = 'tetris-skin';
+
+// Traza un rectángulo con esquinas redondeadas (sin depender de ctx.roundRect)
+function roundRectPath(context, x, y, w, h, r) {
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+}
+
+const SKINS = {
+  retro: {
+    name: 'Retro',
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#90caf9', '#ffb74d', '#b0bec5', '#ffffff'],
+    // Bloque cuadrado de color plano con un brillo arriba (estilo original)
+    drawCell(context, px, py, size, color) {
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(px + 1, py + 1, size - 2, Math.max(2, size * 0.13));
+    },
+  },
+  neon: {
+    name: 'Neon',
+    glow: true,
+    colors: [null, '#00f0ff', '#fff200', '#e040fb', '#39ff14', '#ff1744', '#2979ff', '#ff9100', '#cfd8dc', '#ffffff'],
+    // Contorno luminoso con shadowBlur y relleno translúcido
+    drawCell(context, px, py, size, color) {
+      const a = context.globalAlpha;
+      const inset = Math.max(2, size * 0.1);
+      context.shadowColor = color;
+      context.shadowBlur = size * 0.5;
+      context.globalAlpha = a * 0.22;
+      context.fillStyle = color;
+      context.fillRect(px + inset, py + inset, size - inset * 2, size - inset * 2);
+      context.globalAlpha = a;
+      context.strokeStyle = color;
+      context.lineWidth = Math.max(1, size * 0.07);
+      context.strokeRect(px + inset, py + inset, size - inset * 2, size - inset * 2);
+      context.shadowBlur = 0;
+    },
+  },
+  pastel: {
+    name: 'Pastel',
+    colors: [null, '#a8e6ef', '#fff1a8', '#d9b8f0', '#b8e6c1', '#f5b5b5', '#b8d4f5', '#ffd1a8', '#d0d6dc', '#ffffff'],
+    // Bloque con esquinas redondeadas, brillo suave y borde tenue
+    drawCell(context, px, py, size, color) {
+      const inset = Math.max(1, size * 0.06);
+      const s = size - inset * 2;
+      roundRectPath(context, px + inset, py + inset, s, s, size * 0.28);
+      context.fillStyle = color;
+      context.fill();
+      context.strokeStyle = 'rgba(0,0,0,0.12)';
+      context.lineWidth = 1;
+      context.stroke();
+      roundRectPath(context, px + size * 0.22, py + size * 0.16, size * 0.56, size * 0.18, size * 0.09);
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      context.fill();
+    },
+  },
+  pixel: {
+    name: 'Pixel',
+    colors: [null, '#00bcd4', '#fdd835', '#ab47bc', '#43a047', '#e53935', '#1e88e5', '#fb8c00', '#90a4ae', '#ffffff'],
+    // Rejilla de 6×6 "píxeles": luz arriba/izquierda, sombra abajo/derecha y tramado interior
+    drawCell(context, px, py, size, color) {
+      const n = 6;
+      const edge = i => Math.round(i * size / n);
+      context.fillStyle = color;
+      context.fillRect(px, py, size, size);
+      for (let j = 0; j < n; j++) {
+        for (let i = 0; i < n; i++) {
+          let shade = null;
+          if (j === 0 || i === 0) shade = 'rgba(255,255,255,0.45)';
+          else if (j === n - 1 || i === n - 1) shade = 'rgba(0,0,0,0.35)';
+          else if ((i + j) % 3 === 0) shade = 'rgba(0,0,0,0.13)';
+          else if (i === 1 && j === 1) shade = 'rgba(255,255,255,0.6)';
+          if (!shade) continue;
+          context.fillStyle = shade;
+          context.fillRect(px + edge(i), py + edge(j), edge(i + 1) - edge(i), edge(j + 1) - edge(j));
+        }
+      }
+    },
+  },
+};
+const SKIN_IDS = Object.keys(SKINS);
+
+let skin = SKINS.retro;
+let COLORS = skin.colors;
 
 // Índice de la pieza "T" (para detectar T-spins)
 const T_PIECE = 3;
@@ -114,6 +195,7 @@ const startLevelEl = document.getElementById('start-level');
 const startLevelHint = document.getElementById('start-level-hint');
 const levelDownBtn = document.getElementById('level-down');
 const levelUpBtn = document.getElementById('level-up');
+const skinPicker = document.getElementById('skin-picker');
 
 const THEME_KEY = 'tetris-theme';
 const MUTED_KEY = 'tetris-muted';
@@ -167,6 +249,51 @@ function toggleTheme() {
   const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
   applyTheme(theme);
   try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* sin persistencia */ }
+}
+
+// ---- Skins ----
+// Cambia paleta y función de dibujo sin recargar; data-skin permite a la CSS ajustar el fondo (Neon)
+function applySkin(id) {
+  if (!SKINS[id]) id = 'retro';
+  skin = SKINS[id];
+  COLORS = skin.colors;
+  document.documentElement.dataset.skin = id;
+  for (const btn of skinPicker.children) {
+    btn.setAttribute('aria-checked', String(btn.dataset.skin === id));
+  }
+  readThemeColors();
+  if (current) { draw(); drawNext(); }
+}
+
+function loadSkin() {
+  try {
+    const id = localStorage.getItem(SKIN_KEY);
+    return SKINS[id] ? id : 'retro';
+  } catch (e) {
+    return 'retro';
+  }
+}
+
+function setSkin(id) {
+  applySkin(id);
+  try { localStorage.setItem(SKIN_KEY, id); } catch (e) { /* sin persistencia */ }
+}
+
+// Botones del selector de skin, generados a partir de SKINS
+function buildSkinPicker() {
+  SKIN_IDS.forEach(id => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'skin-btn';
+    btn.dataset.skin = id;
+    btn.setAttribute('role', 'radio');
+    btn.textContent = SKINS[id].name;
+    btn.addEventListener('click', () => {
+      setSkin(id);
+      btn.blur(); // evita que Espacio/Enter vuelvan a pulsar el botón durante la partida
+    });
+    skinPicker.appendChild(btn);
+  });
 }
 
 // ---- Sonido (Web Audio, sintetizado, sin archivos) ----
@@ -773,15 +900,11 @@ function drawEffects() {
 }
 
 // ---- Dibujo ----
+// La forma de la celda la decide la skin activa (skin.drawCell)
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  skin.drawCell(context, x * size, y * size, size, COLORS[colorIndex]);
   context.globalAlpha = 1;
 }
 
@@ -789,24 +912,26 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
 function drawNutHole(context, x, y, size, alpha) {
   context.globalAlpha = alpha ?? 1;
   context.strokeStyle = COLORS[NUT];
-  context.lineWidth = 3;
+  context.lineWidth = Math.max(1.5, size * 0.1);
+  if (skin.glow) { context.shadowColor = COLORS[NUT]; context.shadowBlur = size * 0.5; }
   context.beginPath();
   context.arc(x * size + size / 2, y * size + size / 2, size * 0.32, 0, Math.PI * 2);
   context.stroke();
+  context.shadowBlur = 0;
   context.globalAlpha = 1;
 }
 
-// Bloque de power-up: color propio, borde blanco e icono
+// Bloque de power-up: celda de la skin con el color del power-up, borde blanco e icono
 function drawPowerBlock(context, x, y, power, size, alpha) {
   const p = POWERUPS[power];
   const px = x * size, py = y * size;
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = p.color;
-  context.fillRect(px + 1, py + 1, size - 2, size - 2);
+  skin.drawCell(context, px, py, size, p.color);
   context.strokeStyle = '#ffffff';
   context.lineWidth = 2;
   context.strokeRect(px + 3, py + 3, size - 6, size - 6);
-  context.fillStyle = '#1a1a25';
+  // En Neon el relleno es translúcido sobre negro: el icono va en el color del power-up
+  context.fillStyle = skin.glow ? p.color : '#1a1a25';
   context.font = `700 ${Math.round(size * 0.55)}px system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'middle';
@@ -1390,6 +1515,8 @@ themeToggle.addEventListener('click', () => {
   themeToggle.blur(); // evita que Espacio/Enter reactiven el interruptor
 });
 
+buildSkinPicker();
+applySkin(loadSkin());
 applyTheme(loadTheme());
 updateSoundState();
 init();

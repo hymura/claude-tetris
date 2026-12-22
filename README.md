@@ -48,6 +48,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Efectos visuales y sonoros**: textos flotantes, destellos, sacudida del tablero y sonidos sintetizados con Web Audio (sin archivos de audio). Se silencian con `M`.
 - **Menú de pausa** (`P` o `Esc`): reanudar, reiniciar sin recargar, ver los controles y elegir el **nivel inicial** (1–15, se guarda en `localStorage` y se aplica en la próxima partida). Mientras está abierto el juego no recibe teclas, y al volver se ignoran las teclas que siguen pulsadas para evitar movimientos accidentales.
 - **Game Over** con opción de reinicio.
+- **Skins**: cuatro aspectos para los bloques, elegibles desde el panel (ver abajo).
 
 ### Puntuación avanzada
 
@@ -96,6 +97,19 @@ Las mejores partidas se guardan en el navegador (`localStorage`, clave `tetris-r
 - Si tu puntuación entra en el top aparece **¡NUEVO RÉCORD!** con tu puesto, un campo para escribir el nombre (se recuerda el último usado) y tu fila resaltada en la tabla. Pulsa `Enter` o **Guardar**; si reinicias o vuelves al inicio sin guardar, se guarda con el nombre escrito (o "Jugador").
 - Debajo de la tabla, el **mejor combo** y las **líneas máximas** de todas las partidas (se actualizan aunque la partida no entre en el top, con la marca **¡NUEVO!** si las superas).
 - **Borrar récords** (pantalla de inicio o Game Over) pide un segundo clic para confirmar.
+
+### Skins
+
+En la sección **SKIN** del panel puedes cambiar el aspecto de los bloques en cualquier momento (incluso en pausa), sin recargar. La elección se guarda en `localStorage`.
+
+| Skin          | Aspecto                                                                     |
+| ------------- | --------------------------------------------------------------------------- |
+| **Retro**     | Bloques cuadrados de color plano (el estilo original, por defecto)          |
+| **Neon**      | Fondo negro y bloques con contorno luminoso (`shadowBlur` del canvas)       |
+| **Pastel**    | Colores suaves y esquinas redondeadas con un brillo tenue                   |
+| **Pixel**     | Textura de píxeles dibujada sobre cada bloque (luz, sombra y tramado)       |
+
+La skin Neon fuerza el fondo negro, así que con ella el interruptor claro/oscuro no cambia nada visible.
 
 ---
 
@@ -164,6 +178,7 @@ Define la estructura visual:
 - Un menú `#pause-menu` (reanudar, reiniciar, controles y nivel inicial).
 - Un overlay para el estado **GAME OVER** (con la tabla de récords y el campo de nombre).
 - Una pantalla de inicio `#start-screen` con la tabla de récords y el botón **Jugar**.
+- Un selector de skin `#skin-picker` (sus botones se generan desde `SKINS` en `game.js`).
 
 ### 2. `style.css`
 
@@ -238,7 +253,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `COLS`         | Columnas del tablero                     | `10`                  |
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
-| `COLORS`       | Paleta de colores por tipo de pieza      | 8 colores + power-up  |
+| `SKINS`        | Paleta (`colors`) y dibujo de celda (`drawCell`) de cada skin; `COLORS` apunta a la paleta activa | 4 skins |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `TSPIN_SCORES` | Puntos de T-spin por 0, 1, 2 o 3 líneas  | `[400,800,1200,1600]` |
 | `B2B_MULTIPLIER` | Multiplicador Back-to-Back             | `1.5`                 |
@@ -248,7 +263,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `POWERUPS`     | Nombre, icono y color de cada power-up   | 5 power-ups           |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
-Los colores de la interfaz del tema claro/oscuro se definen como variables CSS al inicio de `style.css` (`:root` y `:root[data-theme="light"]`).
+Los colores de la interfaz del tema claro/oscuro se definen como variables CSS al inicio de `style.css` (`:root` y `:root[data-theme="light"]`); la skin Neon los sobrescribe con `:root[data-skin="neon"]`.
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
 
