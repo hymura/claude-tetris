@@ -356,6 +356,8 @@ function toggleMute() {
 
 function updateSoundState() {
   soundStateEl.textContent = muted ? '(off)' : '(on)';
+  const touchSound = document.getElementById('touch-sound');
+  if (touchSound) touchSound.textContent = muted ? '♪ OFF' : '♪ ON';
 }
 
 // ---- Estado del juego ----
@@ -1514,6 +1516,60 @@ themeToggle.addEventListener('click', () => {
   toggleTheme();
   themeToggle.blur(); // evita que Espacio/Enter reactiven el interruptor
 });
+
+// ---- Controles táctiles ----
+// Solo con puntero principal táctil (móvil/tablet); en el PC no cambia nada
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+const TOUCH_REPEAT_DELAY = 170; // ms antes de empezar a repetir al mantener pulsado
+
+// Simula una tecla: así el botón pasa por el mismo keydown/keyup que el teclado
+// (respeta pausa, menús, blockedKeys e inputLockUntil)
+function sendKey(type, code, repeat = false) {
+  document.dispatchEvent(new KeyboardEvent(type, { code, repeat, bubbles: true }));
+}
+
+function setupTouchControls() {
+  document.documentElement.classList.add('touch');
+  // TEMA y SKIN no caben en el panel compacto: pasan al menú de pausa
+  const extras = document.getElementById('pause-extras');
+  extras.append(document.getElementById('theme-section'), document.getElementById('skin-section'));
+
+  document.querySelectorAll('.touch-btn').forEach(btn => {
+    const code = btn.dataset.key;
+    const repeatMs = Number(btn.dataset.repeat) || 0;
+    let delayId = null, repeatId = null, pointerId = null;
+
+    const release = () => {
+      if (pointerId === null) return;
+      pointerId = null;
+      clearTimeout(delayId);
+      clearInterval(repeatId);
+      btn.classList.remove('pressed');
+      sendKey('keyup', code);
+    };
+
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault(); // sin foco, sin ratón emulado ni zoom por doble toque
+      if (pointerId !== null) return;
+      pointerId = e.pointerId;
+      // Captura: el botón recibe el pointerup aunque el dedo se deslice fuera
+      try { btn.setPointerCapture(e.pointerId); } catch (err) { /* puntero ya inactivo */ }
+      btn.classList.add('pressed');
+      sendKey('keydown', code);
+      if (repeatMs) {
+        delayId = setTimeout(() => {
+          repeatId = setInterval(() => sendKey('keydown', code, true), repeatMs);
+        }, TOUCH_REPEAT_DELAY);
+      }
+    });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault()); // pulsación larga
+  });
+}
+
+if (IS_TOUCH) setupTouchControls();
 
 buildSkinPicker();
 applySkin(loadSkin());

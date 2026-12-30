@@ -758,3 +758,146 @@ kbd {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* ---- Controles táctiles y diseño móvil (clase .touch en <html>, la pone game.js) ---- */
+.touch-controls,
+.pause-extras:empty {
+  display: none;
+}
+
+.touch body {
+  justify-content: flex-start;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+.touch .title,
+.touch .panel .controls,
+.touch #controls-btn,
+.touch .keyboard-only {
+  display: none;
+}
+
+/* Panel compacto encima del tablero */
+.touch .game-container {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.touch .panel {
+  order: -1;
+  width: 100%;
+  max-width: 420px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 0;
+}
+
+.touch .panel .value { font-size: 20px; }
+.touch .panel .value.small { font-size: 16px; }
+.touch .stats-row { gap: 10px; }
+.touch .panel .power { font-size: 11px; }
+.touch .energy-bar { width: 80px; height: 8px; }
+
+/* Las vistas previas se reducen a la mitad (el canvas mantiene su tamaño interno) */
+.touch #next-canvas  { width: 60px; height: 40px; }
+.touch #hold-canvas  { width: 60px; height: 30px; }
+.touch #queue-canvas { width: 30px; height: 40px; }
+
+/* El tablero ocupa el alto que dejan el panel y los botones */
+.touch #board {
+  height: min(600px, calc(100dvh - 260px));
+  width: auto;
+  touch-action: none;
+}
+
+/* Menús a pantalla completa, con scroll si no caben */
+.touch .overlay {
+  position: fixed;
+  z-index: 10;
+  overflow-y: auto;
+  align-items: safe center;
+  padding: 16px;
+  border-radius: 0;
+}
+
+.touch .menu-btn,
+.touch .ability-btn {
+  min-height: 44px;
+}
+
+.touch .ability-list {
+  width: min(280px, 90vw);
+}
+
+.pause-extras {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+
+/* Botonera */
+.touch .touch-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 8px;
+  touch-action: none;
+}
+
+.touch-row {
+  display: grid;
+  gap: 8px;
+}
+
+.touch-row.small { grid-template-columns: repeat(4, 1fr); }
+.touch-row.big   { grid-template-columns: repeat(5, 1fr); }
+
+.touch-btn {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-row.small .touch-btn {
+  height: 36px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+.touch-row.big .touch-btn {
+  height: 64px;
+  font-size: 24px;
+}
+
+.touch-btn.accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.touch-btn.pressed {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}

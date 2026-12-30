@@ -161,6 +161,21 @@ Después abre `http://localhost:8000` en el navegador.
 | `M`       | Activar / silenciar el sonido     |
 | `Enter`   | Empezar partida (pantalla de inicio) / guardar el nombre del récord |
 
+### En el teléfono (pantallas táctiles)
+
+En móvil y tablet aparece una botonera debajo del tablero; el panel se compacta encima y TEMA y SKIN pasan al menú de pausa.
+
+| Botón | Equivale a | Acción |
+|-------|-----------|--------|
+| `◀` / `▶` | `←` / `→` | Mover (mantener pulsado repite) |
+| `▼`   | `↓`       | Soft drop (mantener pulsado repite) |
+| `⟳`   | `↑`       | Rotar |
+| `⤓`   | `Espacio` | Hard drop |
+| `⚡ HAB` | `E`    | Menú de habilidades (se elige tocando la habilidad) |
+| `⇄ RES` | `C`    | Sacar la pieza reservada |
+| `♪`   | `M`       | Activar / silenciar el sonido |
+| `❚❚`  | `P`       | Pausa |
+
 ---
 
 ## Cómo funciona

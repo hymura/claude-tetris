@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -72,7 +72,7 @@
           </ul>
         </div>
 
-        <div class="panel-section">
+        <div class="panel-section" id="theme-section">
           <span class="label">TEMA</span>
           <button id="theme-toggle" class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Activar modo claro">
             <span class="track"><span class="thumb"></span></span>
@@ -80,7 +80,7 @@
           </button>
         </div>
 
-        <div class="panel-section">
+        <div class="panel-section" id="skin-section">
           <span class="label">SKIN</span>
           <div id="skin-picker" class="skin-picker" role="radiogroup" aria-label="Skin de los bloques"></div>
         </div>
@@ -116,7 +116,7 @@
         <p class="start-title">RÉCORDS</p>
         <div id="start-records" class="records"></div>
         <button id="start-btn" type="button">Jugar</button>
-        <p class="ability-hint"><kbd>Enter</kbd> jugar</p>
+        <p class="ability-hint keyboard-only"><kbd>Enter</kbd> jugar</p>
         <button class="link-btn reset-records-btn" type="button">Borrar récords</button>
       </div>
     </div>
@@ -152,7 +152,10 @@
           <small class="pause-hint" id="start-level-hint">Se aplica al reiniciar</small>
         </div>
 
-        <p class="pause-hint"><kbd>↑</kbd><kbd>↓</kbd> elegir · <kbd>Enter</kbd> aceptar · <kbd>←</kbd><kbd>→</kbd> nivel · <kbd>Esc</kbd> volver</p>
+        <!-- En pantallas táctiles, game.js mueve aquí TEMA y SKIN -->
+        <div id="pause-extras" class="pause-extras"></div>
+
+        <p class="pause-hint keyboard-only"><kbd>↑</kbd><kbd>↓</kbd> elegir · <kbd>Enter</kbd> aceptar · <kbd>←</kbd><kbd>→</kbd> nivel · <kbd>Esc</kbd> volver</p>
       </div>
     </div>
 
@@ -160,8 +163,26 @@
       <div class="overlay-box ability-box">
         <p class="ability-title">HABILIDAD</p>
         <div id="ability-list" class="ability-list"></div>
-        <p class="ability-hint"><kbd>1</kbd>–<kbd>5</kbd> elegir · <kbd>Esc</kbd> cancelar</p>
+        <p class="ability-hint keyboard-only"><kbd>1</kbd>–<kbd>5</kbd> elegir · <kbd>Esc</kbd> cancelar</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Controles táctiles: solo visibles en pantallas táctiles (clase .touch en <html>).
+       Cada botón simula la tecla de data-key, así pasa por el mismo keydown que el teclado. -->
+  <div id="touch-controls" class="touch-controls" aria-label="Controles táctiles">
+    <div class="touch-row small">
+      <button type="button" class="touch-btn" data-key="KeyE" aria-label="Habilidad">⚡ HAB</button>
+      <button type="button" class="touch-btn" data-key="KeyC" aria-label="Sacar reserva">⇄ RES</button>
+      <button type="button" class="touch-btn" data-key="KeyM" aria-label="Sonido" id="touch-sound">♪ ON</button>
+      <button type="button" class="touch-btn" data-key="KeyP" aria-label="Pausa">❚❚</button>
+    </div>
+    <div class="touch-row big">
+      <button type="button" class="touch-btn" data-key="ArrowLeft" data-repeat="50" aria-label="Mover a la izquierda">◀</button>
+      <button type="button" class="touch-btn" data-key="ArrowDown" data-repeat="40" aria-label="Bajar">▼</button>
+      <button type="button" class="touch-btn" data-key="ArrowRight" data-repeat="50" aria-label="Mover a la derecha">▶</button>
+      <button type="button" class="touch-btn accent" data-key="ArrowUp" aria-label="Rotar">⟳</button>
+      <button type="button" class="touch-btn accent" data-key="Space" aria-label="Caída rápida">⤓</button>
     </div>
   </div>
 
