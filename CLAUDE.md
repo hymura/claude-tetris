@@ -39,6 +39,7 @@ No hay suite de tests: la verificación es manual, jugando en el navegador.
 
 ## Acoplamientos entre archivos
 
+- `index.html` carga `style.css?v=N` y `game.js?v=N` para saltarse la caché (GitHub Pages cachea 10 min): al publicar cambios en CSS o JS, sube `N` en los dos.
 - El tamaño del `<canvas id="board">` en `index.html` (300×600) debe coincidir con `COLS × BLOCK` y `ROWS × BLOCK` de `game.js`.
 - `#next-canvas` (120×80) dibuja la pieza centrada con celdas de 24 px (`drawCentered()` en `drawNext()`): la pieza más alta (3 filas = 72 px) debe caber en su altura.
 - `game.js` obtiene los elementos por id (`board`, `next-canvas`, `score`, `lines`, `level`, `combo`, `power`, `sound-state`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `energy-bar`, `energy-fill`, `ability-status`, `queue-section`, `queue-canvas`, `hold-section`, `hold-canvas`, `ability-menu`, `ability-list`, `pause-menu`, `resume-btn`, `pause-restart-btn`, `controls-btn`, `pause-controls`, `start-level`, `start-level-hint`, `level-down`, `level-up`, `start-screen`, `start-btn`, `start-records`, `gameover-records`, `name-entry`, `name-form`, `player-name`, `record-rank`, `record-miss`, `menu-btn`, `gameover-reset`, `skin-picker`, `theme-section`, `skin-section`, `pause-extras`, `touch-controls`, `touch-sound`, más la clase `.reset-records-btn`); renombrar ids en el HTML rompe el juego.

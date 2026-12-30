@@ -816,6 +816,7 @@ kbd {
 
 /* El tablero ocupa el alto que dejan el panel y los botones */
 .touch #board {
+  height: min(600px, calc(100vh - 280px)); /* navegadores sin dvh */
   height: min(600px, calc(100dvh - 260px));
   width: auto;
   touch-action: none;
